@@ -1,0 +1,1 @@
+"""CashCompass application package."""

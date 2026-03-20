@@ -1,0 +1,41 @@
+/* CashCompass Dark Theme — Qt Stylesheet
+   Colors must stay in sync with app/ui/theme.py */
+
+QMainWindow {
+    background-color: #1E1E2E;
+}
+
+QMenuBar {
+    background-color: #282840;
+    color: #E2E2F0;
+}
+
+QMenuBar::item:selected {
+    background-color: #313150;
+}
+
+QMenu {
+    background-color: #282840;
+    color: #E2E2F0;
+    border: 1px solid #3A3A52;
+}
+
+QMenu::item:selected {
+    background-color: #7C5CFC;
+}
+
+QStatusBar {
+    background-color: #282840;
+    color: #8888A0;
+}
+
+QDockWidget {
+    color: #E2E2F0;
+    titlebar-close-icon: none;
+}
+
+QDockWidget::title {
+    background-color: #282840;
+    padding: 6px;
+    border-bottom: 1px solid #3A3A52;
+}

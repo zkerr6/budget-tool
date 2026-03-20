@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0", "setuptools-scm"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cashcompass"
+version = "0.1.0"
+description = "Fully offline personal finance dashboard"
+requires-python = ">=3.11"
+dependencies = [
+    "PySide6>=6.6",
+    "pdfplumber>=0.10",
+    "camelot-py[cv]>=0.11",
+    "pyqtgraph>=0.13",
+    "matplotlib>=3.8",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+    "pytest-qt>=4.2",
+    "black>=23.0",
+    "isort>=5.12",
+    "mypy>=1.5",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.black]
+line-length = 88
+
+[tool.isort]
+profile = "black"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
