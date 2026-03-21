@@ -57,3 +57,37 @@ Each entry follows this structure:
 - **Files**: `.gitignore`
 - **Status**: completed
 - **Notes**: Repo is ready for `git init`. No breaking changes.
+
+### 2026-03-20 — Claude Opus 4.6 (Issue #5: Discover Card Ingestor)
+- **Task**: Implemented the Discover Card credit card statement ingestor — the reference implementation for all future ingestors. Analyzed the sample PDF structure, built a text-based regex parser, wrote 15 unit tests, and created test fixtures.
+- **Files**:
+  - `app/ingestors/discover_card.py` — `DiscoverCardIngestor` class with text-based line-by-line regex parsing
+  - `tests/ingestors/test_discover_card.py` — 15 tests covering signature, counts, amounts, dates, directions, spot-checks
+  - `tests/fixtures/discover_card_page1.txt` — extracted page 1 text for signature tests
+  - `docs/features/discover_card_ingestor.md` — updated status to Complete, documented technical approach
+- **Status**: completed
+- **Notes**:
+  - Feature doc: `docs/features/discover_card_ingestor.md`
+  - Parses 30 transactions (4 credits + 26 purchases) matching the Account Summary totals exactly ($731.87 purchases, -$1,624.61 credits)
+  - Uses `Decimal` for amount parsing (no float), consistent with STYLE_GUIDE.md §2
+  - Key design decision: text-based regex over table extraction because pdfplumber merges right-column cashback text into transaction lines, making table parsing unreliable
+  - Regex is not anchored to end-of-line to tolerate this trailing text bleed
+  - Year resolution handles statement periods spanning year boundaries (e.g., Dec–Jan)
+  - Multi-line descriptions (e.g., GOOGLE *YOUTUBE / P1HSKGFA) handled by skipping non-matching continuation lines
+  - No breaking changes. Auto-registers via the existing ingestor registry.
+
+### 2026-03-21 — Claude Opus 4.6 (Project Audit & GitHub Issue Planning)
+- **Task**: Audited full project state (16 implemented files, 10 stubs, 1 empty rules file). Created 15 GitHub labels (8 category, 3 size, 4 phase) and 45 GitHub issues covering all work needed to complete CashCompass. Issues organized in dependency order across 8 categories: Database & Data Models (#1-#3), Ingestors (#4-#15), UI & Visualization (#16-#27), Manual Testing (#28), Categorization & Rules Engine (#29-#32), LLM Setup Guides (#33-#38), Build & Distribution (#39-#41), Infrastructure (#42-#45).
+- **Files**: `docs/agents.md` (this file — log entry)
+- **Status**: completed
+- **Notes**:
+  - All issues at https://github.com/zkerr6/budget-tool/issues
+  - Phase 1 (MVP): #1, #2, #4, #5, #6, #16, #17, #18, #19, #21, #27, #28, #29, #30, #42, #45
+  - Phase 2 (Analytics): #3, #7-#12, #20, #22-#25, #32
+  - Phase 3 (Intelligence): #13-#15, #31, #33-#38
+  - Phase 4 (Polish): #26, #39-#41, #43, #44
+  - Key finding: core infrastructure is solid (DB, models, categorizer, settings, LLM provider, ingestors, utils all implemented). Main gaps are all UI panels (stubs only) and the empty category_rules.json.
+  - Each ingestor issue notes that a sample PDF is needed from user before work can begin.
+  - Citibank issue (#5) flags investigation needed: do user's 2 Citi cards share PDF format?
+  - Robinhood issue (#9) flags investigation: do IRA and taxable accounts share format?
+  - Best Buy issue (#11) flags investigation: does it share Citibank format?
