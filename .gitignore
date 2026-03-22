@@ -32,6 +32,9 @@ htmlcov/
 # Type checking
 .mypy_cache/
 
+# Secrets
+.env
+
 # App data (local DB, user config)
 *.db
 *.sqlite

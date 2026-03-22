@@ -108,3 +108,38 @@ Each entry follows this structure:
   - Statement period extracted from "Open Date: / Closing Date:" header (different format than Discover's "OPEN TO CLOSE DATE:")
   - Both post_date and trans_date are captured (Discover only had trans_date)
   - No breaking changes. Auto-registers via the existing ingestor registry.
+
+### 2026-03-21 — Claude Opus 4.6 (Email Notification Setup)
+- **Task**: Set up Gmail SMTP for the `/work` command's email notification step (step 16). Verified connectivity by sending a test email.
+- **Files**:
+  - `.env` — stores `SMTP_USER` and `SMTP_APP_PASSWORD` credentials
+  - `.gitignore` — added `.env` to prevent committing secrets
+- **Status**: completed
+- **Notes**:
+  - Uses Python `smtplib` with Gmail SMTP (smtp.gmail.com:587, TLS)
+  - App password generated via Google Account security settings
+  - Test email sent successfully to zachkerr00@gmail.com
+  - No additional packages required — `smtplib` and `email` are Python stdlib
+  - The `/work` command can now send PR completion notifications at step 16
+
+### 2026-03-21 — Claude Opus 4.6 (Issue #5: Citibank Credit Card Ingestors)
+- **Task**: Implemented two Citibank credit card statement ingestors: Citi AAdvantage Platinum Select and Citi Custom Cash. Analyzed both sample PDFs, built text-based regex parsers with section tracking, foreign transaction handling, and multi-line entry support. Wrote 32 unit tests (13 for AA, 15 + 4 signature = 19 for Custom Cash... correction: 13 AA + 19 CC = 32 total). All 61 project tests pass.
+- **Files**:
+  - `app/ingestors/citi_aa_card.py` — `CitiAACardIngestor` class with section-aware text-based regex parsing, multi-line airline/hotel entry handling
+  - `app/ingestors/citi_custom_cash_card.py` — `CitiCustomCashCardIngestor` class with section tracking (payments/purchases/fees), foreign transaction buffering, one-date and two-date format support
+  - `tests/ingestors/test_citi_aa_card.py` — 13 tests covering signature, counts, amounts, dates, directions, totals, spot-checks, multi-line handling
+  - `tests/ingestors/test_citi_custom_cash_card.py` — 19 tests covering signature, counts, amounts, dates, directions, payments, fees, foreign transactions, totals, spot-checks
+  - `tests/fixtures/citi_aa_card_page1.txt` — extracted page 1 text for signature tests
+  - `tests/fixtures/citi_custom_cash_card_page1.txt` — extracted page 1 text for signature tests
+  - `docs/features/citibank-ingestors.md` — updated status to Complete, all requirements checked off
+- **Status**: completed
+- **Notes**:
+  - Feature doc: `docs/features/citibank-ingestors.md`
+  - Citi AA: Parses 4 transactions (all Standard Purchases) totaling $2,817.65, matching Account Summary exactly
+  - Citi Custom Cash: Parses 18 transactions (1 payment + 16 purchases + 1 fee) — purchases total $1,050.46, payment -$219.17, fee $2.77, all matching Account Summary
+  - Year resolution uses close date from "New balance as of MM/DD/YY" since pdfplumber garbles the billing period text due to overlapping columns
+  - Uses `Decimal` for amount parsing (no float), consistent with STYLE_GUIDE.md §2
+  - Foreign transactions (Petro-Canada): buffered first line until "Subject to Foreign Fee $XX.XX" line provides USD amount
+  - Multi-line airline itineraries (NAME:, DEPART:, route legs) and hotel entries (PHONE, FOLIO, ARRIVE/DEPART) safely skipped as continuation lines
+  - Signatures are mutually exclusive: AA checks for AADVANTAGE + PLATINUM SELECT; Custom Cash checks for CITI CUSTOM CASH but rejects AADVANTAGE
+  - No breaking changes. Auto-registers via the existing ingestor registry
