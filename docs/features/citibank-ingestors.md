@@ -108,8 +108,7 @@ None — ingestors auto-register via the registry.
 - Does the Best Buy Citi card (issue #11) share format with either of these? Will need a sample PDF to verify.
 
 ## Pull Request
-<!-- Filled in by /work after PR is created -->
-None yet.
+https://github.com/zkerr6/budget-tool/pull/46
 
 ## Change Log
 
