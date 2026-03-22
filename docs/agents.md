@@ -91,3 +91,20 @@ Each entry follows this structure:
   - Citibank issue (#5) flags investigation needed: do user's 2 Citi cards share PDF format?
   - Robinhood issue (#9) flags investigation: do IRA and taxable accounts share format?
   - Best Buy issue (#11) flags investigation: does it share Citibank format?
+
+### 2026-03-21 — Claude Opus 4.6 (U.S. Bank Kroger Card Ingestor)
+- **Task**: Implemented the U.S. Bank Kroger Rewards World Elite Mastercard credit card statement ingestor. Analyzed sample PDF structure, built text-based regex parser handling both payment credits (CR suffix) and purchase debits across multiple pages, wrote 14 unit tests, and created test fixtures + feature doc.
+- **Files**:
+  - `app/ingestors/usb_kroger_card.py` — `USBKrogerCardIngestor` class with text-based line-by-line regex parsing
+  - `tests/ingestors/test_usb_kroger_card.py` — 14 tests covering signature, counts, amounts, dates, directions, totals, spot-checks
+  - `tests/fixtures/usb_kroger_card_page1.txt` — extracted page 1 text for signature tests
+  - `docs/features/usb_kroger_card_ingestor.md` — feature doc with technical approach and open questions
+- **Status**: completed
+- **Notes**:
+  - Feature doc: `docs/features/usb_kroger_card_ingestor.md`
+  - Parses 11 transactions (1 credit payment + 10 purchase debits) matching Activity Summary totals exactly ($585.18 purchases, $433.04 credits)
+  - Uses `Decimal` for amount parsing (no float), consistent with STYLE_GUIDE.md §2
+  - Key difference from Discover: US Bank uses "CR" suffix on credit amounts instead of negative signs, and provides both post date and trans date
+  - Statement period extracted from "Open Date: / Closing Date:" header (different format than Discover's "OPEN TO CLOSE DATE:")
+  - Both post_date and trans_date are captured (Discover only had trans_date)
+  - No breaking changes. Auto-registers via the existing ingestor registry.
