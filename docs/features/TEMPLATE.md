@@ -5,6 +5,13 @@
 - [ ] In Progress
 - [ ] Complete
 
+## Branch
+`<type>/<short-kebab-title>`
+
+## Related GitHub Issues
+<!-- Leave "None." if no issues are linked. Otherwise list as: - #N — title -->
+None.
+
 ## Overview
 
 One-paragraph summary of what this feature does and why it exists.
@@ -45,6 +52,10 @@ List every file this feature creates or modifies:
 ## Open Questions
 
 List anything unresolved that the implementing agent needs to decide or ask about.
+
+## Pull Request
+<!-- Filled in by /work after PR is created -->
+None yet.
 
 ## Change Log
 
