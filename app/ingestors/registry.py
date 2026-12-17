@@ -47,11 +47,15 @@ class IngestorRegistry:
         Returns:
             The matching ingestor class, or None if no match.
         """
-        for ingestor_cls in cls._ingestors:
-            if ingestor_cls.signature(pdf_text):
-                logger.info("Auto-detected ingestor: %s", ingestor_cls.display_name())
-                return ingestor_cls
-        return None
+        matches = cls.matches(pdf_text)
+        return matches[0] if len(matches) == 1 else None
+
+    @classmethod
+    def matches(cls, text: str) -> list[type[AbstractIngestor]]:
+        """Do not guess when multiple signatures match."""
+        if not cls._ingestors:
+            cls.discover()
+        return [adapter for adapter in cls._ingestors if adapter.signature(text)]
 
     @classmethod
     def all(cls) -> list[type[AbstractIngestor]]:

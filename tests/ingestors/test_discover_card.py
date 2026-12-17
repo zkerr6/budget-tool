@@ -7,24 +7,20 @@ import pytest
 
 from app.ingestors.discover_card import DiscoverCardIngestor
 
-FIXTURE_DIR = Path(__file__).parent.parent / "fixtures"
-
 
 @pytest.fixture(scope="module")
-def transactions():
+def transactions(parser_samples: Path):
     """Parse the sample PDF once and share across all tests."""
     ingestor = DiscoverCardIngestor()
-    return ingestor.parse(str(FIXTURE_DIR / "discover_card_sample.pdf"))
+    return ingestor.parse(str(parser_samples / "discover_card_sample.pdf"))
 
 
 class TestSignature:
     """Tests for the signature auto-detection method."""
 
-    def test_signature_matches(self):
+    def test_signature_matches(self, parser_samples: Path):
         """Signature should match Discover Card page 1 text."""
-        text = (FIXTURE_DIR / "discover_card_page1.txt").read_text(
-            encoding="utf-8"
-        )
+        text = (parser_samples / "discover_card_page1.txt").read_text(encoding="utf-8")
         assert DiscoverCardIngestor.signature(text)
 
     def test_signature_rejects_other(self):
@@ -82,9 +78,7 @@ class TestParse:
 
     def test_specific_purchase_sample_pizza(self, transactions):
         """Spot-check the Sample Pizza purchase on 01/04."""
-        pizza = [
-            tx for tx in transactions if "SAMPLE PIZZA" in tx.description
-        ]
+        pizza = [tx for tx in transactions if "SAMPLE PIZZA" in tx.description]
         assert len(pizza) == 1
         assert pizza[0].date == "2026-01-04"
         assert pizza[0].amount_cents == 3525
@@ -109,18 +103,14 @@ class TestParse:
 
     def test_large_amount_sample_rental(self, transactions):
         """Spot-check the Sample rental car purchase ($329.75)."""
-        rental = [
-            tx for tx in transactions if "SAMPLE RENT" in tx.description
-        ]
+        rental = [tx for tx in transactions if "SAMPLE RENT" in tx.description]
         assert len(rental) == 1
         assert rental[0].amount_cents == 32975
         assert rental[0].direction == "debit"
 
     def test_directpay_payment(self, transactions):
         """Spot-check the DirectPay full balance payment."""
-        dp = [
-            tx for tx in transactions if "DIRECTPAY" in tx.description
-        ]
+        dp = [tx for tx in transactions if "DIRECTPAY" in tx.description]
         assert len(dp) == 1
         assert dp[0].amount_cents == -123456
         assert dp[0].direction == "credit"

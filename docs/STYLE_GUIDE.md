@@ -1,143 +1,27 @@
-# CashCompass Style Guide
+# CashCompass style guide
 
-This document defines code, UI, and architectural conventions. All contributors (human and AI) must follow these standards to maintain consistency.
+The [specification](../SPEC.md) defines financial and import behavior. These conventions describe how to implement it.
 
----
+## Python
 
-## 1. Code Standards
+- Use Black with an 88-character line length and isort's Black profile for touched code. Type public interfaces.
+- Use clear names and keep format-specific parsing in adapters, ledger and reporting behavior in core services, and presentation in Qt widgets.
+- Catch expected exceptions specifically. Send structured diagnostics to callers so the import preview can explain a failure. Log operational facts such as counts and error codes without raw financial data or personal paths.
 
-### Formatting
-- **Formatter**: Black, 88-character line width
-- **Import sorting**: isort, profile=black
-- **Type hints**: Required on all public functions and methods
-- **Docstrings**: Google-style on all classes and public methods
+## Money and dates
 
-### Naming
-- `snake_case` for everything: variables, functions, modules, files
-- `_panel` suffix for UI panel classes (e.g., `OverviewPanel`)
-- `_widget` suffix for reusable components (e.g., `StatCardWidget`)
-- `Abstract` prefix for abstract base classes
-- Constants: `UPPER_SNAKE_CASE`
+- Persist signed integer cents. Use `Decimal` or direct numeric text parsing at the import boundary and `Decimal` for ratios. Round only for display. Format money through `app/utils/money.py` at the presentation boundary.
+- Follow the [ledger sign and classification rules](../SPEC.md#ledger-and-transaction-types). Debit and credit direction alone cannot classify spending or earnings.
+- Store ISO calendar dates and keep transaction date separate from posting date. Use the reporting period from the shared filter state across dashboard and detail queries.
 
-### Import Order
-```python
-# 1. Standard library
-import os
-import logging
-from pathlib import Path
+## SQLite
 
-# 2. Third-party
-from PySide6.QtWidgets import QWidget
-import pdfplumber
+- Apply schema changes through numbered SQL migrations in `app/core/migrations/`. Apply the schema changes and migration history entry in one transaction.
+- Parameterize values, enable foreign keys, and validate invariants at the import and storage boundaries. Commit each approved import with its provenance and ledger updates together.
+- Test upgrade and rollback with disposable databases. Keep existing classifications, relationships, and rows readable across upgrades.
 
-# 3. Local
-from app.core.models import Transaction
-from app.ui.theme import Colors
-```
+## Qt
 
-### Error Handling
-- Never bare `except:`
-- Catch specific exceptions
-- Log errors with `logging.error()`, never `print()`
-- UI-facing errors: show inline banner via `StatusBar.show_error(msg)`
-- Ingestor errors: collect and return as list, don't raise mid-parse
-
-### Logging
-```python
-import logging
-logger = logging.getLogger(__name__)
-
-logger.info("Imported %d transactions from %s", count, filename)
-logger.warning("Skipped duplicate transaction: %s", tx_hash)
-logger.error("Failed to parse PDF: %s", str(e), exc_info=True)
-```
-
----
-
-## 2. Money Rules
-
-These are non-negotiable. Financial math errors are unacceptable.
-
-1. **Store as integer cents.** `1599` means `$15.99`.
-2. **Never use `float` for money.** Not in variables, not in function params, not in DB queries.
-3. **Display formatting at UI layer only.** Use `money.format_cents(amount_cents)` → `"$15.99"`.
-4. **Use `Decimal` for intermediate display math** (e.g., computing percentages for chart labels). Never for storage.
-5. **Positive = debit (money out). Negative = credit (money in).** Convention is from the user's perspective for credit cards; `direction` field disambiguates.
-
----
-
-## 3. UI Conventions
-
-### Panel Structure
-Every panel follows this pattern:
-```python
-class ExamplePanel(QDockWidget):
-    def __init__(self, parent=None):
-        super().__init__("Panel Title", parent)
-        self._setup_ui()
-        self._connect_signals()
-
-    def _setup_ui(self):
-        """Build widget tree. No logic here."""
-
-    def _connect_signals(self):
-        """Connect Qt signals to slots."""
-
-    def refresh(self, filters: FilterState):
-        """Called when global filters change. Re-query DB and update display."""
-```
-
-### Theme Usage
-```python
-from app.ui.theme import Colors, Fonts, Spacing
-
-# Good
-label.setStyleSheet(f"color: {Colors.TEXT_PRIMARY};")
-
-# Bad
-label.setStyleSheet("color: #E2E2F0;")  # NEVER hardcode
-```
-
-### Charts
-- Use `pyqtgraph` for all embedded charts
-- Category colors must come from `Colors.CATEGORY_PALETTE` (consistent across all views)
-- Always show tooltips on hover
-- Always include a legend when >1 series
-- Y-axis for money: formatted with `$` and comma separators
-
-### Tables
-- Numbers right-aligned, monospace font
-- Dates in `MMM DD, YYYY` format
-- Alternating row shading using `Colors.SURFACE` / `Colors.SURFACE_HOVER`
-- Click-to-edit for category assignment
-
----
-
-## 4. Database Conventions
-
-- All schema changes go through migration files in `app/core/migrations/`
-- Migration filenames: `001_initial.sql`, `002_add_budgets.sql`, etc.
-- Always use parameterized queries (never f-strings in SQL)
-- Use `TEXT` for dates (ISO 8601), `INTEGER` for cents, `TEXT` for enums
-
----
-
-## 5. Ingestor Conventions
-
-See `docs/INGESTOR_GUIDE.md` for the full walkthrough. Key rules:
-
-- One file per ingestor: `app/ingestors/<institution>_<type>.py`
-- Must subclass `AbstractIngestor` and implement all methods
-- `signature()` must be narrow enough to avoid false positives
-- `parse()` must return `List[RawTransaction]`, never write to DB directly
-- Include at least one test fixture (redacted PDF) in `tests/fixtures/`
-- Document in `docs/features/<institution>_<type>_ingestor.md`
-
----
-
-## 6. Git Conventions
-
-- Commit messages: `type: short description` (e.g., `feat: add Discover Card ingestor`)
-- Types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`
-- One logical change per commit
-- Feature branches: `feature/<short-name>`
+- Keep widgets focused on rendering, input and application-service calls. Reuse theme constants from `app/ui/theme.py`. Keep parsing off the UI thread.
+- Share a date and account scope across reports and contributing transactions. Display the difference between an empty, partial, and unavailable result.
+- Right-align numeric values. Use clear date and currency formats and preserve sort by underlying numeric or date value. Keep transaction review and import errors actionable.

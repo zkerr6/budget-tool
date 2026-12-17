@@ -25,9 +25,7 @@ class AppSettings:
     def save(self) -> None:
         """Persist settings to disk as JSON."""
         _CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        _CONFIG_FILE.write_text(
-            json.dumps(asdict(self), indent=2), encoding="utf-8"
-        )
+        _CONFIG_FILE.write_text(json.dumps(asdict(self), indent=2), encoding="utf-8")
         logger.info("Settings saved to %s", _CONFIG_FILE)
 
     @classmethod
@@ -36,7 +34,9 @@ class AppSettings:
         if _CONFIG_FILE.exists():
             try:
                 data = json.loads(_CONFIG_FILE.read_text(encoding="utf-8"))
-                return cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
+                return cls(
+                    **{k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+                )
             except (json.JSONDecodeError, TypeError):
                 logger.warning("Corrupt settings file, using defaults")
         return cls()

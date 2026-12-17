@@ -1,7 +1,10 @@
 """Data classes for CashCompass domain objects."""
 
-from dataclasses import dataclass, field
-from typing import Optional
+from dataclasses import dataclass
+from typing import Literal, Optional
+
+EconomicType = Literal["expense", "income", "refund", "internal_transfer", "unresolved"]
+ApprovedValidation = Literal["reconciled", "confirmed_csv"]
 
 
 @dataclass
@@ -48,9 +51,14 @@ class Transaction:
     direction: str = ""  # "debit" or "credit"
     category_id: Optional[int] = None
     subcategory_id: Optional[int] = None
-    hash: str = ""
+    hash: Optional[str] = None
     raw_source: Optional[str] = None
     created_at: Optional[str] = None
+    economic_type: EconomicType = "unresolved"
+    merchant: Optional[str] = None
+    type_overridden: bool = False
+    category_overridden: bool = False
+    merchant_overridden: bool = False
 
 
 @dataclass
@@ -75,3 +83,69 @@ class ImportRecord:
     file_hash: str = ""
     tx_count: Optional[int] = None
     imported_at: Optional[str] = None
+    status: Literal["legacy", "failed", "approved"] = "legacy"
+    validation_state: Literal["unknown", "failed"] | ApprovedValidation = "unknown"
+    parser: str | None = None
+    parser_version: str | None = None
+    coverage_start: str | None = None
+    coverage_end: str | None = None
+
+
+@dataclass(frozen=True)
+class SourceObservation:
+    """One source occurrence. Supply a ledger ID only for a resolved overlap."""
+
+    locator: str
+    date: str
+    description: str
+    amount_cents: int
+    raw_source: str
+    post_date: str | None = None
+    provider_reference: str | None = None
+    transaction_id: int | None = None
+
+
+@dataclass(frozen=True)
+class ControlTotal:
+    """One named statement total and its extracted counterpart."""
+
+    name: str
+    expected_cents: int
+    extracted_cents: int
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class ApprovedBatch:
+    """Reviewed rows and declared coverage supplied by the import service."""
+
+    account_id: int
+    filename: str
+    file_hash: str
+    parser: str
+    parser_version: str
+    coverage_start: str
+    coverage_end: str
+    validation_state: ApprovedValidation
+    observations: tuple[SourceObservation, ...]
+    totals: tuple[ControlTotal, ...] = ()
+
+
+@dataclass(frozen=True)
+class PayItem:
+    section: str
+    label: str
+    current: int | None
+    ytd: int | None
+    locator: str
+
+
+@dataclass(frozen=True)
+class Paystub:
+    pay_date: str
+    items: tuple[PayItem, ...]
+
+    def summary(self, label: str) -> PayItem:
+        return next(
+            i for i in self.items if i.section == "Summary" and i.label == label
+        )

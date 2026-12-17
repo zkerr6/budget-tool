@@ -1,64 +1,21 @@
-# Feature: [Name]
+# Feature name
 
-## Status
-- [ ] Not Started
-- [ ] In Progress
-- [ ] Complete
+## Status and task
 
-## Branch
-`<type>/<short-kebab-title>`
+State the current implementation status and link the relevant [implementation task](../IMPLEMENTATION_PLAN.md). Include a GitHub issue if one applies.
 
-## Related GitHub Issues
-<!-- Leave "None." if no issues are linked. Otherwise list as: - #N — title -->
-None.
+## User outcome and scope
 
-## Overview
+Describe the entry point, expected behavior, and key exclusions from the current task.
 
-One-paragraph summary of what this feature does and why it exists.
+## Contract and implementation
 
-## Requirements
+Describe relevant inputs, outputs, persistence, and failure behavior. Link to the [specification](../../SPEC.md) and point to existing code or interfaces to reuse. For an adapter, identify supported layouts, mapped fields, source evidence, and reconciliation controls.
 
-- [ ] Requirement 1
-- [ ] Requirement 2
-- [ ] Requirement 3
+## Acceptance checks
 
-## Technical Approach
+List verifiable outcomes and tests, including the normal entry point and key failure paths. Identify synthetic fixtures. Record actual verification in the work log.
 
-Describe how this is implemented. Which modules are involved, what patterns are used, and any non-obvious decisions.
+## Known limits and handoff
 
-## Data Model Changes
-
-List any new tables, columns, or migrations. If none, write "None."
-
-## UI Changes
-
-Which panels are affected? Describe layout changes, new widgets, or interaction changes. Include a rough wireframe sketch (ASCII art is fine) if the change is significant.
-
-## File Manifest
-
-List every file this feature creates or modifies:
-
-| File | Action | Purpose |
-|---|---|---|
-| `app/ingestors/example.py` | Create | New ingestor implementation |
-| `tests/ingestors/test_example.py` | Create | Unit tests |
-
-## Testing
-
-- What test fixtures are needed (sample PDFs, mock data)?
-- Key assertions to validate correctness
-- Edge cases to cover
-
-## Open Questions
-
-List anything unresolved that the implementing agent needs to decide or ask about.
-
-## Pull Request
-<!-- Filled in by /work after PR is created -->
-None yet.
-
-## Change Log
-
-| Date | Author | Change |
-|---|---|---|
-| YYYY-MM-DD | Name | Initial draft |
+Record any unresolved compatibility case, intentional deferral, interface or schema change, and the next dependency if relevant.

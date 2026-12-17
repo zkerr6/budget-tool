@@ -40,3 +40,14 @@ cashcompass_settings.json
 
 # Claude Code
 .claude/
+
+# Local documents and retired fixture directory, regardless of format
+/local-samples/
+/tests/fixtures/
+
+# Private statements and SQLite sidecars
+*.pdf
+*.csv
+*.db-wal
+*.db-shm
+*.db-journal

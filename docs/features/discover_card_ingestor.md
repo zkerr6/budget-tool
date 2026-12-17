@@ -1,77 +1,24 @@
-# Feature: Discover Card Statement Ingestor
+# Discover Card statement parser
 
-## Status
-- [ ] Not Started
-- [ ] In Progress
-- [x] Complete
+[CC-02A](../IMPLEMENTATION_PLAN.md#cc-02a--card-layout-regressions) verified parser version 3 against positioned synthetic text PDFs and the earlier layout in memory. Activity, dates and controls matched for 30 rows. The historical input is outside the test suite.
 
-## Overview
+Version 5 supports the additional layout seen in the redacted example provided on 2026-12-14. The **Transactions** amount in Account Summary is the control for the dated **Purchases** section. A standalone Transactions heading does not select a section. A second purchase control is an error. A net activity amount that includes credits fails reconciliation. The image-only reference established the labels and column placement. The desktop workflow passed on the corresponding synthetic text PDFs. The user confirmed a successful import of the original with version 6.
 
-Parser for Discover Card credit card PDF statements. This is the **reference implementation** — all future ingestors should follow the patterns established here.
+Version 6 handles purchases made before the cycle opened. A purchase in the redacted example was dated two days before opening, which reproduced the version 5 date error on page 3, line 20. The preview lists the number of earlier transactions, the earliest date and the unchanged coverage start. Possible matches in adjacent statements still require a decision.
 
-Discover statements list transactions in two sections: "Payments and Credits" (negative amounts) and "Purchases" (positive amounts with Discover's merchant category). Dates are MM/DD only; the year is inferred from the statement period header.
+## Tested layout
 
-## Requirements
+- The signature requires `DISCOVER` and `CARD ENDING IN`. The `OPEN TO CLOSE DATE` header supplies a single monthly period. For purchases only, the parser looks back at most 31 calendar days from opening, using one monthly cycle as a limit on year inference. This is a CashCompass validation choice. The statement supplies no posting date. Reports use the actual transaction date and the statement's printed coverage stays unchanged.
+- Credits, fees and interest must fall within the printed period. Impossible dates, purchases more than 31 days before opening and all activity after closing block staging. The error distinguishes a calendar error from a date outside the supported window.
+- Payments and credits have a negative dollar amount. Purchases have a positive amount. The adapter uses the right edge of the table's `Amount` header, with six PDF points of tolerance. It keeps dollar amounts in the description and excludes the rewards column. The original extracted line remains available in the observation.
+- The summary ends before the adjacent payment panel. The parser uses paired headings, balance labels or the aligned amounts for credits and purchases. It groups words inside that panel by vertical center within four PDF points. It handles compact or spaced labels, separated currency signs and repeated DATE / section / AMOUNT headings. Service charges require a dated fee row and matching control. Current-period totals are checked separately from year-to-date figures.
+- First-page purchase and combined payment/credit totals must reconcile independently. If previous and new balances are present, the balance change must match all extracted activity. Fees and interest require matching summary controls and separately labeled, dated detail when nonzero.
+- The observation locator includes the page, extracted line number and section. Card payments and merchant refunds remain unresolved pending classification.
 
-- [x] Parse all transactions from a Discover Card monthly statement PDF
-- [x] Handle multi-page statements (transactions spanning pages)
-- [x] Correctly distinguish debits (purchases) from credits (payments, returns)
-- [x] Extract transaction date, description, and amount
-- [x] Auto-detect Discover statements via signature matching
-- [x] Handle edge cases: multi-line descriptions, right-column text bleed, year-boundary dates
+## Verification and limits
 
-## Technical Approach
+`tests/card_pdf.py` builds the samples. `discover_transactions` reproduces the new panel positions, separate TRANS. and DATE headings, continued purchases and period totals. `tests/core/test_card_layouts.py` compares masked and filled synthetic variants, checks displaced amounts and rejects conflicting controls. `tests/ingestors/test_discover_card.py`, `tests/core/test_card_import.py` and `tests/test_card_desktop.py` cover continuation pages, rewards, embedded amounts, year rollover, leap day, identical purchases, missing or malformed rows, control mismatches, retries and review.
 
-**Parsing strategy**: Text-based line-by-line regex via `pdfplumber.extract_text()`. Table extraction was not used because pdfplumber merges right-column text (cashback rewards info) into transaction lines, making table parsing unreliable.
+For a summary error, the dialog gives the parser version, page, line, any known label and the previous recognized field. Unknown text, amounts and paths stay out of the error. A cropped error box is sufficient to identify the processing step.
 
-**Regex pattern**: `^(\d{2}/\d{2})\s+(.+?)\s+(-?\$[\d,]+\.\d{2})` — matches date at start, captures description (lazy), captures first dollar amount. Not anchored to end-of-line to tolerate trailing right-column text.
-
-**Signature**: Matches `"DISCOVER"` and `"CARD ENDING IN"` in page text (case-insensitive).
-
-**Amount parsing**: Uses `Decimal` (not float) for string-to-cents conversion. Credits have `-$` prefix → negative cents. Purchases have `$` prefix → positive cents.
-
-**Year resolution**: Extracts `OPEN TO CLOSE DATE: MM/DD/YYYY - MM/DD/YYYY` from page headers. For each MM/DD transaction date, determines year by checking which year places the date within the statement period. Handles year-boundary statements (e.g., Dec–Jan).
-
-**Post date**: Not available in Discover format; always `None`.
-
-## Data Model Changes
-
-None — uses existing schema from SPEC.md.
-
-## UI Changes
-
-None — uses existing Import Panel. Discover will appear in the ingestor auto-detect list and manual dropdown.
-
-## File Manifest
-
-| File | Action | Purpose |
-|---|---|---|
-| `app/ingestors/discover_card.py` | Created | Ingestor implementation |
-| `tests/ingestors/test_discover_card.py` | Created | 15 unit tests |
-| `tests/fixtures/discover_card_sample.pdf` | Exists | Redacted sample statement |
-| `tests/fixtures/discover_card_page1.txt` | Created | Page 1 text for signature test |
-
-## Testing
-
-- Signature matches Discover PDFs, rejects non-Discover text
-- Correct transaction count: 30 total (4 credits + 26 purchases)
-- Debit sum matches Account Summary ($731.87), credit sum matches (-$1,624.61)
-- All amounts are integer cents
-- All dates are ISO YYYY-MM-DD format
-- Credits have negative amounts, purchases have positive
-- February dates resolve to correct year (2026)
-- Spot-checks: Sample Pizza $35.25, DirectPay -$1,234.56, Sample rental $329.75, Example Cafe credit -$27.50
-- All raw_line fields populated, all post_date fields are None
-
-## Open Questions
-
-- ~~Exact table structure — waiting on sample PDF from user~~ Resolved: text-based, two sections
-- ~~How are foreign transaction fees itemized?~~ Not present in sample; would appear as separate transaction lines
-- ~~Does Discover include time-of-day data?~~ No, only MM/DD dates
-
-## Change Log
-
-| Date | Author | Change |
-|---|---|---|
-| 2026-03-20 | Claude | Initial draft, awaiting sample PDF |
-| 2026-03-20 | Claude Opus 4.6 | Implemented ingestor, tests, and fixtures. 15 tests passing. |
+Support covers the tested selectable-text layouts. Scans, advances and balance transfers remain unsupported.

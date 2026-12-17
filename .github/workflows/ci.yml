@@ -1,0 +1,100 @@
+name: CashCompass CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Share the verified ZIP with repository readers for seven days
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHONUTF8: "1"
+  QT_QPA_PLATFORM: offscreen
+
+jobs:
+  quality:
+    name: Code and data checks
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Reject tracked sample documents and databases
+        run: python -m tests.verify_fixtures
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pip check
+      - run: python -m black --check app tests tools main.py
+      - run: python -m isort --check-only app tests tools main.py
+      - run: python -m mypy app tests tools main.py
+
+  tests:
+    name: Windows tests (Python ${{ matrix.python }})
+    runs-on: windows-2025
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m tests.verify_fixtures
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pip check
+      - name: Run core, adapter and desktop tests with branch coverage
+        env:
+          CASHCOMPASS_DATA_DIR: ${{ runner.temp }}/cashcompass-ci
+        run: python -m pytest -q --strict-config --strict-markers --tb=short --cov --cov-report=term:skip-covered
+
+  build:
+    name: Windows build and smoke test
+    needs: [quality, tests]
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m tests.verify_fixtures
+      - run: python -m pip install -e ".[bundle]"
+      - run: python -m pip check
+      - name: Build and smoke-test the extracted Windows ZIP
+        run: python -m tools.build_windows
+      - name: Upload verified ZIP
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/CashCompass-windows.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 7

@@ -23,12 +23,12 @@ class LLMProvider:
     def is_available(self) -> bool:
         """Check if the configured LLM backend is reachable."""
         try:
-            resp = requests.get(
-                f"{self._settings.ollama_endpoint}/api/tags", timeout=3
-            )
+            resp = requests.get(f"{self._settings.ollama_endpoint}/api/tags", timeout=3)
             return resp.status_code == 200
         except requests.ConnectionError:
-            logger.warning("Ollama is not reachable at %s", self._settings.ollama_endpoint)
+            logger.warning(
+                "Ollama is not reachable at %s", self._settings.ollama_endpoint
+            )
             return False
 
     def generate(self, prompt: str) -> Optional[str]:
